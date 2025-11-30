@@ -69,7 +69,7 @@ This tool manages three types of updates on your Steam Deck:
 
 1. Clone or download this repository:
    ```bash
-   git clone https://github.com/yourusername/SteamOSManager.git
+   git clone https://github.com/jdros15/SteamOSManager.git
    cd SteamOSManager
    ```
 
