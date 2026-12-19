@@ -1,295 +1,74 @@
-# SteamOS Update Control
+# Steam Client Update Control
 
-### A Steam Deck Update Management Tool
+[简体中文](README_CN.md) · [MIT license](LICENSE)
 
-A user-friendly GUI tool specifically designed for the **Steam Deck**, allowing you to block or unblock Steam Client, SteamOS system, and BIOS/firmware updates with a simple graphical interface.
+Pause or resume **Steam client** updates on Linux from a desktop launcher or the terminal. Designed for SteamOS, Bazzite and other systems using the native Steam client. Run it as the user who normally runs Steam.
 
-![License](https://img.shields.io/badge/license-MIT-blue.svg)
-![Platform](https://img.shields.io/badge/platform-Steam%20Deck-blue.svg)
-![Shell](https://img.shields.io/badge/shell-bash-green.svg)
+This fork edits only two preferences in the user's `steam.cfg`. It does **not** manage operating system, BIOS, firmware, Gamescope, game or Decky updates. It doesn't change system services or request administrator access.
 
-## Table of Contents
+> **Configuration, not a version lock.** Steam can ignore these settings. The tool checks the saved file, not the behavior of a running client. It does not downgrade Steam or cancel an update already downloaded. Pausing may delay security fixes; resume updates when you can.
 
-- [Overview](#overview)
-- [Features](#features)
-- [What It Does](#what-it-does)
-- [Installation](#installation)
-- [Usage](#usage)
-- [How It Works](#how-it-works)
-- [Important Notes](#important-notes)
-- [Troubleshooting](#troubleshooting)
-- [Credits](#credits)
-- [License](#license)
+## Desktop launcher
 
-## Overview
+Requires Python 3.8+ and Zenity. Use Desktop Mode and **exit Steam completely** before changing preferences.
 
-**SteamOS Update Control** is a lightweight tool created exclusively for **Valve's Steam Deck** handheld gaming device. It gives Steam Deck users granular control over system updates, allowing you to manage when and how your device updates. Whether you want to maintain a stable configuration for gaming, prevent unwanted updates during critical sessions, or simply have more control over your Steam Deck's software, this tool provides an easy-to-use graphical interface for managing update behavior.
+1. Download the [standalone launcher](https://raw.githubusercontent.com/RosenYin/Steam-Client-Update-Control/main/SteamClientUpdateControl.desktop) from this fork. Save the raw file, not a GitHub HTML page.
+2. Allow execution in the file manager, or run `chmod +x SteamClientUpdateControl.desktop` in the download directory. Open the launcher or copy it to `~/.local/share/applications/` to add it to the applications menu.
+3. Select **Check configuration**, **Pause client updates** or **Allow client updates**. Check the path shown in the result, then restart Steam. To undo a pause, select **Allow client updates** before removing the launcher.
 
-> **Note**: While this tool is built for SteamOS (the Steam Deck's operating system), it is specifically tested and optimized for the Steam Deck hardware and may work on other SteamOS installations with modifications.
+The desktop file embeds the same Python code as the CLI. No checkout or temporary executable is required. If your desktop does not allow launchers, use the GUI script from a checkout. An old `SteamOSUpdateControl.desktop` is a separate application: installing this fork does not replace it or undo changes to services made by other tools.
 
-## Features
+## From a checkout
 
-- **Steam Deck Optimized** - Built specifically for Valve's Steam Deck handheld
-- **Graphical User Interface** - Simple Zenity-based GUI perfect for Desktop Mode
-- **Block/Unblock Updates** - Control Steam Client, SteamOS, and BIOS updates
-- **Status Checking** - View current blocking state at a glance
-- **Secure Execution** - Uses `pkexec` for proper privilege escalation
-- **Single File Distribution** - Self-contained `.desktop` file with embedded script
-- **Desktop Integration** - Appears in your Steam Deck's application menu like any other app
-
-## What It Does
-
-This tool manages three types of updates on your Steam Deck:
-
-### 1. **Steam Client Updates**
-- Blocks automatic Steam client updates by creating/modifying `steam.cfg`
-- Prevents the Steam bootstrapper from forcing updates
-
-### 2. **SteamOS System Updates**
-- Controls system-level updates through configuration management
-- Maintains your current SteamOS version
-
-### 3. **BIOS/Firmware Updates**
-- Masks the `jupiter-bios-update.service` systemd service
-- Prevents automatic BIOS and firmware updates
-
-## Installation
-
-### Method 1: Using the Desktop File (Recommended)
-
-1. Download `SteamOSUpdateControl.desktop` to your Steam Deck
-2. Make it executable:
-   ```bash
-   chmod +x SteamOSUpdateControl.desktop
-   ```
-3. Double-click the file or move it to `~/.local/share/applications/` for menu integration
-4. The script will extract and run automatically
-
-### Method 2: Using Individual Scripts
-
-1. Clone or download this repository:
-   ```bash
-   git clone https://github.com/jdros15/SteamOSManager.git
-   cd SteamOSManager
-   ```
-
-2. Make the scripts executable:
-   ```bash
-   chmod +x steamos-update-gui.sh
-   chmod +x steamos-update-control.sh
-   ```
-
-3. Run the GUI:
-   ```bash
-   ./steamos-update-gui.sh
-   ```
-
-### Method 3: Install to Applications Menu
+The shell entry points require Bash and Python 3. Zenity is only required for the GUI. From the repository directory:
 
 ```bash
-# Copy the desktop file to your applications directory
-cp SteamOSUpdateControl.desktop ~/.local/share/applications/
+./steam-client-update-gui.sh
 
-# Update desktop database
-update-desktop-database ~/.local/share/applications/
+./steam-client-update-control.sh status   # read only; also the default
+./steam-client-update-control.sh block    # request a pause
+./steam-client-update-control.sh unblock  # remove the pause flags
 ```
 
-## Usage
+For compatibility, `enable` means **enable the block** (`block`), and `disable` means **disable the block** (`unblock`). Prefer `block` and `unblock` to avoid confusion. Successful commands exit with 0; errors are reported on stderr with a nonzero status. An unpaused configuration is not an error.
 
-### Graphical Interface
+### Choosing the Steam installation
 
-1. Launch "SteamOS Update Control" from your application menu or by running:
-   ```bash
-   ./steamos-update-gui.sh
-   ```
-
-2. Select an action:
-   - **Check Update Block Status** - View current blocking state
-   - **Block Updates** - Disable all updates (Steam, SteamOS, BIOS)
-   - **Unblock Updates** - Re-enable all updates
-   - **Info** - Display detailed information about the tool
-
-3. Enter your password when prompted (via `pkexec`)
-
-### Command Line Interface
-
-For advanced users, the core script can be used directly:
+The tool checks `~/.local/share/Steam`, `~/.steam/steam`, `~/.steam/root` and `~/.steam/debian-installation`. Aliases pointing to the same directory count once. It never creates a missing installation. If there is more than one installation or Steam is elsewhere, specify the existing directory that should contain `steam.cfg`, **not** the `steamapps` library:
 
 ```bash
-# Block all updates
-sudo ./steamos-update-control.sh enable
-
-# Unblock all updates
-sudo ./steamos-update-control.sh disable
+STEAM_DIR="$HOME/.local/share/Steam" ./steam-client-update-control.sh status
 ```
 
-## How It Works
+Use the same override for subsequent actions. It also works with the GUI script. If both `Steam.cfg` and `steam.cfg` exist in one directory, resolve the ambiguity manually. A single existing `Steam.cfg` retains its spelling.
 
-### Blocking Updates
+## What changes
 
-When you **Block Updates**, the tool:
+`block` adds only missing lines from this pair:
 
-1. **Creates `steam.cfg`** at `~/.local/share/Steam/steam.cfg` with:
-   ```
-   BootStrapperInhibitAll=enable
-   BootStrapperForceSelfUpdate=disable
-   ```
+```ini
+BootStrapperInhibitAll=enable
+BootStrapperForceSelfUpdate=disable
+```
 
-2. **Masks the BIOS update service**:
-   ```bash
-   systemctl mask jupiter-bios-update.service
-   systemctl stop jupiter-bios-update.service
-   ```
+`unblock` removes matching assignments, including those written by the upstream tool. It deletes the file only if removing the flags leaves no other content. Comments, unrelated settings, line endings and existing file permissions are preserved. Edits are staged in the same directory and read back after writing. Repeating the same action is a no-op.
 
-### Unblocking Updates
+- **Partial configuration** means only one flag was found. `block` completes the pair; `unblock` removes the matching flag.
+- Conflicting values, configuration file links, and non-text files are not overwritten. If an older tool created a root-owned file, inspect it and resolve ownership separately. Do not run this tool as root.
+- If Steam updates anyway, check the selected path, restart Steam fully and check the client's `logs/bootstrap_log.txt`. An unchanged version alone does not prove that update checks stopped.
 
-When you **Unblock Updates**, the tool:
+## Development
 
-1. **Removes `steam.cfg`** to restore default Steam update behavior
-
-2. **Unmasks the BIOS update service**:
-   ```bash
-   systemctl unmask jupiter-bios-update.service
-   systemctl start jupiter-bios-update.service
-   ```
-
-## Important Notes
-
-### General Warnings
-
-- **Requires Root Permissions**: The tool uses `pkexec` to request administrator privileges
-- **SteamOS Specific**: Designed specifically for Steam Deck running SteamOS
-- **Update Resets**: Major SteamOS updates may reset these blocks
-- **Use at Your Own Risk**: Blocking updates may prevent important security patches
-- **Restart Required**: Restart Steam or your device after making changes for full effect
-
-### When to Use This Tool
-
-**Good Use Cases:**
-- Maintaining a stable gaming configuration
-- Preventing updates during tournaments or events
-- Testing specific SteamOS versions
-- Avoiding updates with known issues
-
-**Not Recommended:**
-- Long-term blocking of security updates
-- If you're unfamiliar with system administration
-- On production/critical systems without backups
-
-### Read-Only Filesystem
-
-SteamOS uses a read-only root filesystem by default. The BIOS service masking may require:
+Edit `steam-client-update-control.py`, not the encoded desktop entry. Rebuild and test as a regular user:
 
 ```bash
-sudo steamos-readonly disable
-# Make your changes
-sudo steamos-readonly enable
+./build-desktop.sh
+python3 test_update_control.py -v
+desktop-file-validate SteamClientUpdateControl.desktop
 ```
 
-However, this tool primarily modifies user-space files and systemd masks, which typically work without disabling read-only mode.
-
-## Troubleshooting
-
-### "zenity is required but not installed"
-
-Install Zenity (should be pre-installed on SteamOS):
-```bash
-sudo pacman -S zenity
-```
-
-### Changes Don't Take Effect
-
-1. Restart the Steam client completely
-2. Or reboot your Steam Deck
-3. Verify status using "Check Update Block Status"
-
-### Permission Denied Errors
-
-Ensure the scripts are executable:
-```bash
-chmod +x steamos-update-gui.sh
-chmod +x steamos-update-control.sh
-```
-
-### BIOS Service Won't Mask
-
-Try disabling read-only mode temporarily:
-```bash
-sudo steamos-readonly disable
-./steamos-update-gui.sh
-sudo steamos-readonly enable
-```
-
-### Desktop File Doesn't Launch
-
-1. Verify it's executable: `chmod +x SteamOSUpdateControl.desktop`
-2. Check if `base64` is available: `which base64`
-3. Try running the GUI script directly: `./steamos-update-gui.sh`
+The build script needs GNU `base64`. Tests use temporary home directories and a Zenity test double. They check the embedded code against the source, not a live Steam installation.
 
 ## Credits
 
-This project builds upon the excellent work of the SteamOS community:
-
-- **Full Guide Reference**: [rwsteamos Guide](https://rentry.org/rwsteamos) - Comprehensive SteamOS customization guide
-- **Original Script**: `.crowland` from Discord - Original implementation and concept
-- **Current Implementation**: Enhanced with GUI, status checking, and desktop integration
-
-Special thanks to the SteamOS and Steam Deck communities for their continued contributions to making the platform more customizable and user-friendly.
-
-## License
-
-This project is licensed under the MIT License - see below for details:
-
-```
-MIT License
-
-Copyright (c) 2024 SteamOS Update Control Contributors
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-```
-
-## Contributing
-
-Contributions are welcome! Please feel free to submit a Pull Request. For major changes, please open an issue first to discuss what you would like to change.
-
-### Development
-
-The project consists of three main files:
-
-- `steamos-update-control.sh` - Core update blocking logic
-- `steamos-update-gui.sh` - Zenity-based GUI wrapper
-- `SteamOSUpdateControl.desktop` - Desktop entry with embedded script
-
-## Support
-
-If you encounter issues:
-
-1. Check the [Troubleshooting](#troubleshooting) section
-2. Review the [rwsteamos Guide](https://rentry.org/rwsteamos) for additional context
-3. Open an issue on GitHub with detailed information about your problem
-
-## Related Resources
-
-- [SteamOS Documentation](https://help.steampowered.com/en/faqs/view/671A-4453-E8D2-323C)
-- [rwsteamos Guide](https://rentry.org/rwsteamos) - Full customization guide
-- [Steam Deck Community](https://www.reddit.com/r/SteamDeck/)
-
----
-
-**Disclaimer**: This tool is not affiliated with or endorsed by Valve Corporation. Use at your own risk. Always ensure you have backups before making system modifications.
+Forked from [jdros15/SteamOS-Update-Control](https://github.com/jdros15/SteamOS-Update-Control). Original concept and script: `.crowland` on Discord. The upstream project credits the [rwsteamos guide](https://rentry.org/rwsteamos). Original copyright and MIT terms are preserved in [LICENSE](LICENSE). Not affiliated with Valve.
