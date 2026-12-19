@@ -14,7 +14,8 @@ Requires Python 3.8+ and Zenity. Use Desktop Mode and **exit Steam completely** 
 
 1. Download the [standalone launcher](https://raw.githubusercontent.com/RosenYin/Steam-Client-Update-Control/main/SteamClientUpdateControl.desktop) from this fork. Save the raw file, not a GitHub HTML page.
 2. Allow execution in the file manager, or run `chmod +x SteamClientUpdateControl.desktop` in the download directory. Open the launcher or copy it to `~/.local/share/applications/` to add it to the applications menu.
-3. Select **Check configuration**, **Pause client updates** or **Allow client updates**. Check the path shown in the result, then restart Steam. To undo a pause, select **Allow client updates** before removing the launcher.
+3. Select **Check configuration**, **Pause client updates** or **Allow client updates**. Check the path shown in the result. After a change, restart Steam and manually confirm that client updates have paused or resumed. Checking the configuration does not require a restart.
+4. To undo a pause, select **Allow client updates** before removing the launcher.
 
 The desktop file embeds the same Python code as the CLI. No checkout or temporary executable is required. If your desktop does not allow launchers, use the GUI script from a checkout. An old `SteamOSUpdateControl.desktop` is a separate application: installing this fork does not replace it or undo changes to services made by other tools.
 

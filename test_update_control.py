@@ -46,6 +46,27 @@ class ControlTests(unittest.TestCase):
         self.run_tool('unblock')
         self.assertEqual(list(self.steam.iterdir()), [])
 
+    def test_localized_result_messages(self):
+        for lang, status_note, restart, unchanged, paused, resumed in [
+            ('C.UTF-8', 'Manually verify', 'restart Steam', 'No changes made',
+             'manually confirm that client updates are paused', 'manually confirm that client updates work again'),
+            ('zh_CN.UTF-8', '实际更新行为需手动确认', '重新启动 Steam', '无需更改',
+             '手动确认更新限制是否生效', '手动确认更新功能是否恢复正常'),
+        ]:
+            self.env['LANG'] = lang
+            for action, expected in [('block', paused), ('unblock', resumed)]:
+                with self.subTest(lang=lang, action=action):
+                    result = self.run_tool(action).stdout
+                    self.assertIn(restart, result)
+                    self.assertIn(expected, result)
+                    repeated = self.run_tool(action).stdout
+                    self.assertIn(unchanged, repeated)
+                    status = self.run_tool('status').stdout
+                    self.assertNotIn(unchanged, status)
+                    for message in (repeated, status):
+                        self.assertIn(status_note, message)
+                        self.assertNotIn(restart, message)
+
     def test_preserves_unrelated_bytes_and_permissions(self):
         before = b'\xef\xbb\xbf# BootStrapperInhibitAll=enable\r\n\r\nOther=\xff\r\nLast=keep'
         self.cfg.write_bytes(before)
@@ -132,7 +153,8 @@ esac
         self.assertEqual(base64.b64decode(payload), (ROOT / 'steam-client-update-control.py').read_bytes())
         self.env['LANG'] = 'zh_CN.UTF-8'
         log = self.home / 'dialog'
-        for program, action, expected in [((GUI,), 'block', '已写入'), (desktop, 'unblock', '未设置')]:
+        for program, action, expected in [((GUI,), 'block', '已成功写入暂停更新配置'),
+                                          (desktop, 'unblock', '已成功移除暂停更新配置')]:
             self.env['CHOICE'] = action
             self.run_tool(program=program)
             self.assertIn(expected, log.read_text())

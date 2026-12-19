@@ -14,7 +14,8 @@
 
 1. 下载本仓库的[单文件桌面启动器](https://raw.githubusercontent.com/RosenYin/Steam-Client-Update-Control/main/SteamClientUpdateControl.desktop)。请保存原始文件，不要保存 GitHub 网页。
 2. 在文件管理器的属性中允许执行，或在下载目录运行 `chmod +x SteamClientUpdateControl.desktop`。可以直接打开，也可以复制到 `~/.local/share/applications/` 加入应用菜单。
-3. 选择「查看配置状态」「暂停客户端更新」或「恢复客户端更新」。确认结果中的路径正确，然后重新启动 Steam。如果不再需要暂停，请在删除快捷方式前先点「恢复客户端更新」。
+3. 选择「查看配置状态」「暂停客户端更新」或「恢复客户端更新」，并核对结果中的路径。更改配置后，请重新启动 Steam，手动确认客户端更新是否已暂停或恢复。仅查看配置状态无需重启。
+4. 如果不再需要暂停，请在删除快捷方式前先点「恢复客户端更新」。
 
 快捷方式内嵌与命令行一致的 Python 代码，无需下载整个仓库，也不会释放临时可执行脚本。如果桌面环境禁止启动快捷方式，可下载整个仓库，运行下面的 GUI 脚本。旧的 `SteamOSUpdateControl.desktop` 是另一个程序，新版不会覆盖它，也不会改变其他工具之前设置的系统服务状态。
 

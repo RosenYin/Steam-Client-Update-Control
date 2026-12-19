@@ -97,6 +97,31 @@ def write_config(path, new, original, info):
         raise OSError(tr('Could not verify steam.cfg after saving.', '保存后核对配置失败。'))
 
 
+def result_message(action, path, found, changed):
+    if action == 'block' and changed:
+        state = tr('Update pause settings saved', '已成功写入暂停更新配置')
+        note = tr('Fully exit and restart Steam, then manually confirm that client updates are paused.',
+                  '请完全退出并重新启动 Steam 客户端，然后手动确认更新限制是否生效。')
+    elif action == 'unblock' and changed:
+        state = tr('Update pause settings removed', '已成功移除暂停更新配置')
+        note = tr('Fully exit and restart Steam, then manually confirm that client updates work again.',
+                  '请完全退出并重新启动 Steam 客户端，然后手动确认更新功能是否恢复正常。')
+    else:
+        if action == 'block':
+            state = tr('Pause flags already present. No changes made.', '暂停更新配置已存在，无需更改。')
+        elif action == 'unblock':
+            state = tr('No pause flags to remove. No changes made.', '未设置暂停更新，无需更改。')
+        elif len(found) == len(FLAGS):
+            state = tr('Pause flags present', '已设置暂停更新')
+        elif found:
+            state = tr('Partial configuration', '仅有部分暂停配置')
+        else:
+            state = tr('No pause flags', '未设置暂停更新')
+        note = tr('This status reflects only the configuration file. Manually verify how Steam handles updates.',
+                  '当前状态仅反映配置文件中的设置，实际更新行为需手动确认。')
+    return f'{state}\n{path}\n\n{note}'
+
+
 def control(action):
     root = steam_dir()
     # Serialize actions across CLI and desktop launches without a persistent lock file.
@@ -115,18 +140,10 @@ def control(action):
             new = prefix + added + data[len(prefix):]
         elif action == 'unblock' and found:
             new = prefix + other if other else None
-        if new != original:
+        changed = new != original
+        if changed:
             write_config(path, new, original, info)
-            _, found, _ = parse(new or b'')
-        if len(found) == len(FLAGS):
-            state = tr('Pause flags present', '已写入暂停更新配置')
-        elif found:
-            state = tr('Partial configuration', '仅有部分暂停配置')
-        else:
-            state = tr('No pause flags', '未设置暂停更新')
-        note = tr('Configuration only. Restart Steam after changes. Actual update behavior is not verified.',
-                  '仅表示配置状态。更改后请完全退出并重启 Steam；实际更新行为未经验证。')
-        return f'{state}\n{path}\n\n{note}'
+        return result_message(action, path, found, changed)
     finally:
         os.close(fd)
 
